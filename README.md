@@ -1,12 +1,12 @@
 # Paper
 
-A quiet, ad-free home screen for Fire TV, and the adb scripts that turn off Amazon's ads and tracking.
+An ad-free home screen for Fire TV, and adb scripts that turn off Amazon's ads and tracking.
 
-![Paper's screensaver at night: the day's sun path with the moon in its real phase, the time, and the song playing](docs/images/screensaver-night.png)
+![Paper's screensaver at night, with the sun path, the moon, the time and the current song](docs/images/screensaver-night.png)
 
-Fire TV's home screen is an ad surface. The banner and Sponsored tiles arrive from Amazon's servers in the same response as the rest of the page, so no setting or DNS block removes them ([trace](docs/home-screen-ads.md)). Fire OS can't be replaced either. The bootloader is locked and firmware must be signed by Amazon.
+Fire TV's home screen shows ads. The banner and Sponsored tiles come from Amazon's servers in the same response as the rest of the page, so no setting or DNS block removes them ([details](docs/home-screen-ads.md)). Fire OS can't be replaced. The bootloader is locked and firmware must be signed by Amazon.
 
-So Paper replaces the home screen from inside the rules. It is a small Kotlin and Jetpack Compose app. An accessibility service hands it every Home press. Shell scripts turn off Amazon's ad and telemetry apps over adb. It costs nothing, and every step can be undone.
+Paper is a Kotlin and Jetpack Compose app that replaces the home screen. An accessibility service opens it when Home is pressed. Shell scripts disable Amazon's ad and telemetry apps over adb. Every change can be undone.
 
 Built and tested on an Insignia F50 Fire TV with Fire OS 8.1.
 
@@ -20,15 +20,15 @@ Built and tested on an Insignia F50 Fire TV with Fire OS 8.1.
 
 ## What it does
 
-- **One list.** Pinned apps and HDMI inputs, most recent first. Hold OK on anything to pin it.
-- **HDMI inside Paper.** Fire OS reserves its input switcher for Amazon-signed apps. Paper plays each input in its own `TvView` instead.
-- **Sun path screensaver.** Today's sun curve with sunrise and sunset, computed on the TV from NOAA formulas. At night the moon shows its real phase.
-- **Now playing.** Song, artist and a thin progress line from any music app's media session.
-- **Quick actions.** Theme, Fire TV settings, Wi-Fi, the clock, and a switch to another launcher.
+- Lists pinned apps and HDMI inputs, most recently used first. Hold OK to pin or unpin.
+- Plays HDMI inputs in its own `TvView`, because Fire OS limits its input switcher to Amazon-signed apps.
+- Has a screensaver with today's sun path and sunrise and sunset times, computed on the TV with NOAA formulas. At night it shows the moon's current phase.
+- Shows the song, artist and progress from any music app's media session on the screensaver.
+- Has side buttons for theme, Fire TV settings, Wi-Fi, the screensaver and switching launchers.
 
 ## Design
 
-Paper reads like a printed page. Warm off-white or warm black, a Newsreader serif for titles and IBM Plex Mono for small labels. Hairline rules replace boxes. One burnt-orange marker shows focus. The only other color is the warm sun and the cool moon.
+Paper uses an off-white or near-black background, Newsreader for titles and IBM Plex Mono for small labels. Rows are separated by thin lines. An orange bar marks the focused row. The sun and moon are the only other colors.
 
 ## Architecture
 
@@ -43,15 +43,15 @@ paper/app/src/main/java/dev/paper/home/
   MainActivity  wiring
 ```
 
-`catalog`, `home` and `sky` are plain Kotlin with no Android imports. Android lives behind small interfaces in `platform`. Unit tests cover the pure logic, from pins and recency to sunrise times checked against published tables.
+`catalog`, `home` and `sky` have no Android imports. Android code is in `platform`, behind small interfaces. Unit tests cover pins, ordering, greetings, scrolling, song progress, and sunrise and sunset times checked against published values.
 
-Nothing polls. The Home redirect reacts to window events. The screensaver redraws once a minute, and once a second only while a song plays (0 to 6% CPU).
+The Home redirect runs on window events. The screensaver redraws once a minute, or once a second while a song plays (0 to 6% CPU).
 
 ## How Home reaches Paper
 
-Fire OS ignores the default launcher setting, and the Home key never reaches an accessibility key filter. `HomeButtonService` watches window changes in Amazon's launcher package and reads nothing on screen. When Amazon's home appears and is still in front 500 ms later, it opens Paper. Amazon's Settings menu lives in the same package, so opening Settings cancels the redirect.
+Fire OS ignores the default launcher setting, and the Home key never reaches an accessibility key filter. `HomeButtonService` watches window changes in Amazon's launcher package. It can't read screen content. When Amazon's home appears and is still in front 500 ms later, it opens Paper. Amazon's Settings menu is in the same package, so opening Settings cancels the redirect.
 
-More of what Fire OS allows and blocks is in [docs/fire-os-notes.md](docs/fire-os-notes.md).
+Other Fire OS findings are in [docs/fire-os-notes.md](docs/fire-os-notes.md).
 
 ## Debloat scripts
 
@@ -90,7 +90,7 @@ adb -s "$TV" shell settings put secure screensaver_components com.amazon.ftv.scr
 adb -s "$TV" shell settings put secure screensaver_default_component com.amazon.ftv.screensaver/.app.services.ScreensaverService
 ```
 
-The release build is signed with the debug key, which is enough for sideloading. The screensaver's location is set in `ClockDream.kt` (San Francisco).
+The release build is signed with the debug key for sideloading. The screensaver's location is set in `ClockDream.kt` (San Francisco).
 
 ## License
 

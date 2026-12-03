@@ -1,17 +1,17 @@
 # How ads reach the Fire TV home screen
 
 Research done on the Insignia F50 (AFTHY7ABBA, Fire OS 8.1.8.5, launcher 7321874.1).
-All of it read-only on the TV: app files copied off with `adb pull`, decompiled on the Mac with jadx 1.5.7,
-then checked against the TV's live settings, logs and screenshots.
+Nothing on the TV was changed. App files were copied off with `adb pull`, decompiled with jadx 1.5.7,
+then checked against the TV's settings, logs and screenshots.
 
-## Bottom line
+## Summary
 
-The home-screen ads (the Featured Rotator banner and "Sponsored" tiles) are **decided on Amazon's servers and
-sent inside the same response as the rest of the home screen.** The TV has no setting, feature flag, or
+The home-screen ads (the Featured Rotator banner and "Sponsored" tiles) are chosen on Amazon's servers and
+sent in the same response as the rest of the home screen. The TV has no setting, feature flag, or
 separate ad request that turns them off. Amazon's own Settings text says so: "When turned off, you will still see ads."
 
-What the TV *does* control: autoplaying video and sound in the banner, ad tracking and measurement, and
-ads outside the home screen (screensaver, popups, shopping), most of which `debloat.sh` handles.
+The TV does control autoplaying video and sound in the banner, ad tracking and measurement, and
+ads outside the home screen (screensaver, popups, shopping). `debloat.sh` handles most of these.
 
 ## Evidence
 
@@ -39,26 +39,22 @@ ads outside the home screen (screensaver, popups, shopping), most of which `debl
 
 The Settings app writes the two autoplay keys exactly as above (`VideoAutoplaySettingHandler`,
 `AudioAutoplaySettingHandler`), and the home screen watches them live (`VideoPreviewEnabledObserver`). It also
-saves them per profile and backs them up, so **changing them in the TV's menu is more durable** than `adb settings put`.
+saves them per profile and backs them up, so changing them in the TV's menu lasts longer than `adb settings put`.
 
 ## Things ruled out
 
-- **Disabling `com.amazon.media.recommendations`** (`WITH_RECS=1`): it's `FireTvNotificationService`, holds the system notification service
-  (bound by `system_server`), runs in the shared `com.amazon.device.services` process, and only carries rows that apps post.
-  It doesn't carry the sponsored tiles. Skip it.
-- **`com.amazon.adep`**: a security monitor (bootloader analyzer, security events), not ads. Leave it alone.
-- **`com.amazon.ftvads.deeplinking`**: a 9 KB stub that opens ad links; protected by Fire OS anyway.
-- **Restarting the launcher** to drop cached ads: `am force-stop` refused ("protected package").
-- **Blocking the media-browse server**: would blank the whole home screen.
+- Disabling `com.amazon.media.recommendations` (`WITH_RECS=1`) doesn't help. It is `FireTvNotificationService`, holds the system notification service (bound by `system_server`), runs in the shared `com.amazon.device.services` process, and only carries rows that apps post. The sponsored tiles don't come through it.
+- `com.amazon.adep` is a security monitor (bootloader analyzer, security events) with no ad role. Leave it alone.
+- `com.amazon.ftvads.deeplinking` is a 9 KB stub that opens ad links, and Fire OS protects it.
+- Restarting the launcher to drop cached ads fails. `am force-stop` refuses with "protected package".
+- Blocking the media-browse server blanks the whole home screen.
 
-## What's left that would help
+## Other steps that help
 
-1. **Featured Content autoplay off** (biggest visible improvement): Settings → Preferences → Featured Content →
-   Allow Video Autoplay OFF, Allow Audio Autoplay OFF. The banner becomes still images.
-2. **Cookie preferences**: Settings → Preferences → Privacy Settings → decline advertising cookies.
-3. **Optional, privacy only**: block `unagi-na.amazon.com` (ad impression and usage reporting) with a custom rule in a free
-   AdGuard DNS account. AdGuard's public DNS doesn't block it. It doesn't remove ads, and may affect other Amazon metrics.
-4. **To remove the banner and Sponsored tiles entirely**, the only route is a different home screen app. That is why Paper exists.
+1. Turn off Featured Content autoplay in Settings, Preferences, Featured Content (Allow Video Autoplay and Allow Audio Autoplay). The banner shows still images. This is the biggest visible change.
+2. Decline advertising cookies in Settings, Preferences, Privacy Settings.
+3. For privacy only, block `unagi-na.amazon.com` (ad impression and usage reporting) with a custom rule in a free AdGuard DNS account. AdGuard's public DNS doesn't block it. It doesn't remove ads and may affect other Amazon metrics.
+4. Removing the banner and Sponsored tiles takes a different home screen app. That is why Paper exists.
 
 ## Reproduce
 
