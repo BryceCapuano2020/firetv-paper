@@ -3,6 +3,8 @@ package dev.paper.home.screensaver
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.service.dreams.DreamService
 import android.text.TextPaint
@@ -10,6 +12,7 @@ import android.text.TextUtils
 import android.view.View
 import androidx.compose.ui.graphics.toArgb
 import dev.paper.home.R
+import dev.paper.home.platform.SecureSleepTimeout
 import dev.paper.home.platform.paperPreferences
 import dev.paper.home.sky.Place
 import dev.paper.home.sky.SunDay
@@ -27,22 +30,32 @@ import java.util.Locale
 class ClockDream : DreamService() {
 
     private var nowPlaying: MediaSessionNowPlaying? = null
+    private val sleepTimer by lazy { SleepTimer(SecureSleepTimeout(contentResolver)) }
+    private val handler = Handler(Looper.getMainLooper())
+    private val releaseSleepTimer = Runnable { sleepTimer.release() }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         isFullscreen = true
         val clockView = ClockView(this, if (paperPreferences().isDark) PaperDark else PaperLight, SAN_FRANCISCO, Clock.systemDefaultZone())
         setContentView(clockView)
-        nowPlaying = MediaSessionNowPlaying(this) { clockView.song = it }.also { it.start() }
+        nowPlaying = MediaSessionNowPlaying(this) { song ->
+            clockView.song = song
+            handler.removeCallbacks(releaseSleepTimer)
+            if (song != null) sleepTimer.hold() else handler.postDelayed(releaseSleepTimer, SONG_GAP_MILLIS)
+        }.also { it.start() }
     }
 
     override fun onDetachedFromWindow() {
         nowPlaying?.stop()
+        handler.removeCallbacks(releaseSleepTimer)
+        sleepTimer.release()
         super.onDetachedFromWindow()
     }
 
     private companion object {
         val SAN_FRANCISCO = Place(latitude = 37.7749, longitude = -122.4194)
+        const val SONG_GAP_MILLIS = 60_000L
     }
 }
 

@@ -30,6 +30,10 @@ Fire OS locks its own input switching:
 
 Any app can still host a `TvView` and tune it to `TvContract.buildChannelUriForPassthroughInput(inputId)`. Paper lists HDMI inputs from `TvInputManager` and plays them in its own `InputActivity`. The screen stays on while the input reports video, so the screensaver never covers live HDMI.
 
+## Sleep during music
+
+Fire OS ends any screensaver 14 minutes after the last remote press (`sleep_timeout`), even while music plays. A screensaver can't hold the TV awake: Android ignores screen wake locks while dreaming. Paper's screensaver sets `sleep_timeout` to -1 while a song plays and puts it back a minute after the music stops. This needs `WRITE_SECURE_SETTINGS`, granted over adb.
+
 ## Ads
 
 The banner and Sponsored tiles come from Amazon's servers inside the same response as the rest of the home screen. No setting, feature flag or separate request turns them off. The full trace is in [home-screen-ads.md](home-screen-ads.md).
