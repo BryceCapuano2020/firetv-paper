@@ -23,7 +23,7 @@ Built and tested on an Insignia F50 Fire TV with Fire OS 8.1.
 - Lists pinned apps and HDMI inputs, most recently used first. Hold OK to pin or unpin.
 - Plays HDMI inputs in its own `TvView`, because Fire OS limits its input switcher to Amazon-signed apps.
 - Has a screensaver with today's sun path and sunrise and sunset times, computed on the TV with NOAA formulas. At night it shows the moon's current phase.
-- Shows the song, artist and progress from any music app's media session on the screensaver.
+- Shows the song, artist and progress from any music app's media session on the screensaver, and keeps the TV on while the song plays.
 - Has side buttons for theme, Fire TV settings, Wi-Fi, the screensaver and switching launchers.
 
 ## Design
@@ -75,6 +75,7 @@ adb connect "$TV"
 cd paper && ./gradlew testDebugUnitTest assembleRelease
 adb -s "$TV" install -r app/build/outputs/apk/release/app-release.apk
 adb -s "$TV" shell appops set dev.paper.home GET_USAGE_STATS allow
+adb -s "$TV" shell pm grant dev.paper.home android.permission.WRITE_SECURE_SETTINGS
 adb -s "$TV" shell cmd notification allow_listener dev.paper.home/dev.paper.home.platform.NowPlayingListener
 adb -s "$TV" shell settings put secure enabled_accessibility_services dev.paper.home/dev.paper.home.platform.HomeButtonService
 adb -s "$TV" shell settings put secure accessibility_enabled 1
