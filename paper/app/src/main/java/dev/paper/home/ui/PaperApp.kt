@@ -51,7 +51,7 @@ fun PaperApp(
             Header(
                 title = if (screen == Screen.Home) state.greeting else "All apps",
                 time = state.time,
-                detail = if (screen == Screen.Home) state.date else "HOLD OK TO PIN",
+                detail = if (screen == Screen.Home) state.date else "",
             )
             Spacer(Modifier.height(PaperSpacing.headerToIndex))
             Row(Modifier.padding(start = PaperSpacing.pageMargin - PaperSpacing.focusBandBleed)) {
